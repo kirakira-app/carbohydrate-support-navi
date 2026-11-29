@@ -64,15 +64,71 @@
                     </p>
                 </div>
             </div>
-            <button onclick="resetCurrentMode()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-sm sm:text-base border-2 border-slate-300 transition flex items-center gap-1.5 shrink-0">
+            <button id="header-reset" onclick="resetCurrentMode()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-sm sm:text-base border-2 border-slate-300 transition flex items-center gap-1.5 shrink-0">
                 <span>🔄</span>
                 <span>リセット</span>
             </button>
         </div>
     </header>
 
-    <!-- メインコンテンツ -->
+    <!-- メインコンテンツ：iPhone縦画面を基本にしたトップページ -->
     <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 space-y-6">
+
+        <section id="home-screen" class="space-y-5">
+            <div class="text-center space-y-2 py-2">
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800">使いたいメニューを選んでね</h2>
+                <p class="text-sm sm:text-base text-slate-600 font-bold">タップすると、それぞれのページが開きます</p>
+            </div>
+            <div class="grid grid-cols-1 gap-4">
+                <button onclick="openPage('snack')" class="w-full bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5 shadow-sm flex items-center gap-4 text-left active:scale-[0.99] transition">
+                    <span class="text-5xl shrink-0">🍬</span>
+                    <span class="flex-1"><span class="block text-xl sm:text-2xl font-extrabold text-emerald-800">① 補食</span><span class="block text-sm text-emerald-700 font-bold mt-1">血糖値と下がり方から確認</span></span>
+                    <span class="text-2xl text-emerald-700">›</span>
+                </button>
+                <button onclick="openPage('carb')" class="w-full bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5 shadow-sm flex items-center gap-4 text-left active:scale-[0.99] transition">
+                    <span class="text-5xl shrink-0">🍙</span>
+                    <span class="flex-1"><span class="block text-xl sm:text-2xl font-extrabold text-emerald-800">② 食事・おやつの糖質量</span><span class="block text-sm text-emerald-700 font-bold mt-1">食べるものの糖質量を計算</span></span>
+                    <span class="text-2xl text-emerald-700">›</span>
+                </button>
+                <button onclick="openPage('pocari')" class="w-full bg-sky-50 border-2 border-sky-300 rounded-3xl p-5 shadow-sm flex items-center gap-4 text-left active:scale-[0.99] transition">
+                    <svg class="w-12 h-12 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="24" y="4" width="16" height="7" rx="2" fill="#0284C7"/><path d="M25 11H39L45 20V54C45 57.3137 42.3137 60 39 60H25C21.6863 60 19 57.3137 19 54V20L25 11Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/><rect x="20.5" y="29" width="23" height="17" fill="#38BDF8"/><path d="M20.5 34C26 31 38 37 43.5 34" stroke="#FFFFFF" stroke-width="2"/></svg>
+                    <span class="flex-1"><span class="block text-xl sm:text-2xl font-extrabold text-sky-800">③ 運動前のポカリ量</span><span class="block text-sm text-sky-700 font-bold mt-1">運動前に飲む量を計算</span></span>
+                    <span class="text-2xl text-sky-700">›</span>
+                </button>
+            </div>
+        </section>
+
+        <section id="snack-page" class="hidden space-y-5">
+            <div class="flex items-center justify-between gap-3">
+                <button onclick="goHome()" class="px-4 py-2 rounded-xl bg-white border-2 border-slate-300 text-slate-700 font-extrabold">← メニューへ</button>
+                <span class="text-2xl">🍬</span>
+            </div>
+            <div class="bg-emerald-600 text-white p-4 sm:p-5 rounded-3xl shadow-md flex items-center gap-4">
+                <div class="text-4xl bg-white/20 p-3 rounded-2xl">🍬</div>
+                <div><h2 class="text-xl sm:text-2xl font-extrabold">補食</h2><p class="text-emerald-50 text-sm font-bold mt-1">血糖値と下がり方を入力して確認しよう</p></div>
+            </div>
+            <div class="bg-white p-5 rounded-3xl border-2 border-emerald-200 shadow-sm space-y-4">
+                <div><label for="snack-glucose" class="block font-extrabold text-slate-800 text-lg mb-2">1．現在の血糖値</label><div class="flex items-center gap-3"><input id="snack-glucose" type="number" min="1" max="600" inputmode="numeric" placeholder="例：75" class="w-full max-w-xs text-3xl font-extrabold p-3 rounded-2xl border-2 border-emerald-400 focus:outline-none"><span class="font-extrabold text-slate-700">mg/dL</span></div></div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div><label for="snack-hour" class="block font-extrabold text-slate-800 mb-2">2．時（0〜23）</label><input id="snack-hour" type="number" min="0" max="23" inputmode="numeric" placeholder="12" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300"></div>
+                    <div><label for="snack-minute" class="block font-extrabold text-slate-800 mb-2">分（0〜59）</label><input id="snack-minute" type="number" min="0" max="59" inputmode="numeric" placeholder="15" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300"></div>
+                </div>
+                <div><label for="snack-meal" class="block font-extrabold text-slate-800 mb-2">3．食事との関係（必須）</label><select id="snack-meal" required class="w-full text-lg font-bold p-3 rounded-2xl border-2 border-slate-300 bg-white"><option value="">選んでください</option><option>食事直前</option><option>食事直後</option><option>その他</option></select></div>
+                <fieldset><legend class="block font-extrabold text-slate-800 mb-2">4．血糖値の下がり方（必須）</legend><p class="text-sm text-slate-600 font-bold mb-3">↓の本数が多いほど、下がる速さが速い状態です。</p><div class="grid grid-cols-2 gap-2">
+                    <label class="cursor-pointer"><input class="peer sr-only" type="radio" name="snack-trend" value="↓↓↓"><span class="block text-center p-3 rounded-2xl border-2 border-slate-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 font-extrabold text-xl">↓↓↓</span></label>
+                    <label class="cursor-pointer"><input class="peer sr-only" type="radio" name="snack-trend" value="↓↓"><span class="block text-center p-3 rounded-2xl border-2 border-slate-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 font-extrabold text-xl">↓↓</span></label>
+                    <label class="cursor-pointer"><input class="peer sr-only" type="radio" name="snack-trend" value="↓"><span class="block text-center p-3 rounded-2xl border-2 border-slate-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 font-extrabold text-xl">↓</span></label>
+                    <label class="cursor-pointer"><input class="peer sr-only" type="radio" name="snack-trend" value="安定"><span class="block text-center p-3 rounded-2xl border-2 border-slate-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 font-extrabold text-lg">安定</span></label>
+                </div></fieldset>
+                <button onclick="calculateSnack()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-lg p-4 rounded-2xl shadow">補食の目安を見る</button>
+            </div>
+            <div id="snack-result" class="hidden bg-white p-5 rounded-3xl border-2 border-sky-200 shadow-sm space-y-3" aria-live="polite"></div>
+            <div id="snack-message" class="hidden bg-sky-50 p-4 rounded-2xl border-2 border-sky-200 space-y-3"><p class="font-extrabold text-sky-900">連絡用メッセージ</p><p id="snack-message-text" class="font-bold text-slate-800"></p><button onclick="copySnackMessage()" class="w-full bg-sky-600 text-white font-extrabold p-3 rounded-xl">メッセージをコピー</button><p id="snack-copy-status" class="text-sm text-sky-800 font-bold" aria-live="polite"></p></div>
+            <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 text-amber-950 space-y-2"><p class="font-extrabold">⚠️ 大切な注意</p><p class="text-sm font-bold leading-relaxed">この表示は、PDFに記載された目安をもとにした確認用です。血糖値だけで補食を決めず、下降傾向・食事との関係・本人の状態を確認してください。実際の補食の種類・量・対応は、主治医や医療関係者と確認した個別の指示を最優先してください。表にない組み合わせや迷う場合は、自己判断せず、保護者・学校の担当者・医療関係者に確認してください。</p></div>
+        </section>
+
+        <section id="calculator-pages" class="hidden space-y-6">
+            <div class="flex items-center justify-between"><button onclick="goHome()" class="px-4 py-2 rounded-xl bg-white border-2 border-slate-300 text-slate-700 font-extrabold">← メニューへ</button></div>
 
         <!-- モード切り替えタブ（大きな押しやすいボタン） -->
         <nav aria-label="計算モードの選択" class="grid grid-cols-2 gap-3 sm:gap-4">
@@ -111,7 +167,7 @@
             <!-- ステップ1：食品表示の数字を入れる -->
             <div class="bg-white p-5 sm:p-6 rounded-3xl border-2 border-emerald-200 shadow-sm space-y-4">
                 <div class="flex items-center gap-2.5">
-                    <span class="bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-full text-sm sm:text-base flex flex-col items-center justify-center leading-tight min-w-[5.2rem]"><span>ステップ</span><span>1</span></span>
+                    <span class="bg-emerald-600 text-white font-extrabold px-5 py-2 rounded-full text-lg sm:text-xl flex items-center justify-center min-w-[4rem]">1</span>
                     <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">パッケージの表示を見て選ぼう</h3>
                 </div>
 
@@ -230,7 +286,7 @@
             <!-- ステップ2：食べる量（単位・按分）を入れる -->
             <div class="bg-white p-5 sm:p-6 rounded-3xl border-2 border-emerald-200 shadow-sm space-y-4">
                 <div class="flex items-center gap-2.5">
-                    <span class="bg-emerald-600 text-white font-extrabold px-3.5 py-2 rounded-full text-sm sm:text-base flex flex-col items-center justify-center leading-tight min-w-[5.2rem]"><span>ステップ</span><span>2</span></span>
+                    <span class="bg-emerald-600 text-white font-extrabold px-5 py-2 rounded-full text-lg sm:text-xl flex items-center justify-center min-w-[4rem]">2</span>
                     <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">表示の単位と、実際に食べる（飲む）量を入れよう</h3>
                 </div>
 
@@ -497,6 +553,8 @@
             </div>
         </section>
 
+        </section> <!-- /calculator-pages -->
+
         <!-- 医療安全上の注意喚起フッター -->
         <footer class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 sm:p-5 text-amber-950 space-y-1.5">
             <div class="flex items-center gap-2 font-extrabold text-base sm:text-lg text-amber-900">
@@ -512,6 +570,106 @@
     </main>
 
     <script>
+        // トップページと各ページの表示切り替え
+        function openPage(page) {
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('snack-page').classList.add('hidden');
+            document.getElementById('calculator-pages').classList.add('hidden');
+            document.getElementById('header-reset').classList.toggle('hidden', page === 'snack');
+            if (page === 'snack') {
+                document.getElementById('snack-page').classList.remove('hidden');
+            } else {
+                document.getElementById('calculator-pages').classList.remove('hidden');
+                switchTab(page);
+            }
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+        function goHome() {
+            document.getElementById('home-screen').classList.remove('hidden');
+            document.getElementById('snack-page').classList.add('hidden');
+            document.getElementById('calculator-pages').classList.add('hidden');
+            document.getElementById('header-reset').classList.add('hidden');
+            window.scrollTo({ top: 0, behavior: 'instant' });
+        }
+
+        // 補食の目安：PDFと利用者から指定された条件のみを判定
+        function calculateSnack() {
+            const glucoseRaw = document.getElementById('snack-glucose').value;
+            const hourRaw = document.getElementById('snack-hour').value;
+            const minuteRaw = document.getElementById('snack-minute').value;
+            const meal = document.getElementById('snack-meal').value;
+            const trendEl = document.querySelector('input[name="snack-trend"]:checked');
+            const result = document.getElementById('snack-result');
+            const messageBox = document.getElementById('snack-message');
+            messageBox.classList.add('hidden');
+            result.classList.remove('hidden');
+
+            if (glucoseRaw === '' || hourRaw === '' || minuteRaw === '' || !meal || !trendEl) {
+                result.innerHTML = '<p class="font-extrabold text-amber-800">入力が必要です</p><p class="font-bold text-slate-700">血糖値・時刻・食事との関係・下がり方をすべて入力してください。</p>';
+                return;
+            }
+            const glucose = Number(glucoseRaw), hour = Number(hourRaw), minute = Number(minuteRaw), trend = trendEl.value;
+            if (!Number.isFinite(glucose) || glucose <= 0 || !Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) {
+                result.innerHTML = '<p class="font-extrabold text-amber-800">入力を確認してください</p><p class="font-bold text-slate-700">血糖値、時、分を正しく入力してください。</p>';
+                return;
+            }
+
+            let food = '', amount = '', point = '', caution = '';
+            // 50以下・急降下（↓↓または↓↓↓）
+            if (glucose <= 50 && (trend === '↓↓' || trend === '↓↓↓')) {
+                food = 'ブドウ糖4個 ＋ グミ2個'; amount = '約15g'; point = 'すぐにしっかり上げて！';
+            // 51以上・速い下降（↓↓／↓↓↓）は、該当する「↓」の目安を提示し確認を促す
+            } else if (glucose >= 51 && (trend === '↓↓' || trend === '↓↓↓')) {
+                if (glucose >= 70 && glucose < 80) {
+                    food = 'ブドウ糖3個 ＋ グミ2個'; amount = '約12.5g'; point = '早めに上げてキープする';
+                    caution = '下がる速さが速いため、「↓」の場合の目安を表示しています。実際に食べる前に、個別の指示を確認してください。';
+                } else if (glucose >= 80 && glucose <= 100) {
+                    food = 'ブドウ糖1個 ＋ グミ2個'; amount = '約7.5g'; point = 'ゆるやかにもたせる';
+                    caution = '下がる速さが速いため、「↓」の場合の目安を表示しています。実際に食べる前に、個別の指示を確認してください。';
+                } else {
+                    food = '個別の指示を確認'; amount = 'この表に該当する目安なし'; point = '自己判断せず、担当者に確認してください。';
+                    caution = '51以上で下降が速い場合ですが、この血糖値の範囲に対応する「↓」の補食量は資料にありません。個別の指示を確認してください。';
+                }
+            // 70～80・ゆるやかな下降
+            } else if (glucose >= 70 && glucose < 80 && trend === '↓') {
+                food = 'ブドウ糖3個 ＋ グミ2個'; amount = '約12.5g'; point = '早めに上げてキープする';
+            // 70～80・安定
+            } else if (glucose >= 70 && glucose <= 80 && trend === '安定') {
+                food = 'ブドウ糖1個 ＋ グミ2個'; amount = '約7.5g'; point = 'ゆるやかにもたせる';
+            // 80～100・ゆるやかに下降（利用者指定：70～80安定と同じ）
+            } else if (glucose >= 80 && glucose <= 100 && trend === '↓') {
+                food = 'ブドウ糖1個 ＋ グミ2個'; amount = '約7.5g'; point = '下がるのを早めにストップさせる';
+            // 100・安定
+            } else if (glucose === 100 && trend === '安定') {
+                food = '補食なしでOK'; amount = '様子見'; point = '15分くらい血糖値を気にしよう';
+            } else {
+                food = '個別の指示を確認'; amount = 'この表に該当する目安なし'; point = '自己判断せず、担当者に確認してください。';
+                caution = '入力された血糖値と下がり方の組み合わせは、資料に具体的な補食目安がありません。個別の指示を確認してください。';
+            }
+
+            result.innerHTML = `<h3 class="text-xl font-extrabold text-slate-800">補食の目安</h3><div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 space-y-2"><p class="text-sm font-bold text-emerald-800">食べるもの</p><p class="text-2xl font-extrabold text-emerald-900">${food}</p><p class="font-extrabold text-slate-700">糖質量：${amount}</p><p class="font-bold text-slate-700">ポイント：${point}</p></div>${caution ? `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-amber-900 font-bold text-sm">⚠️ ${caution}</div>` : ''}<p class="text-xs text-slate-500 font-bold">入力：血糖値 ${glucose} mg/dL ／ ${trend} ／ ${meal}</p>`;
+
+            if (meal === '食事直前' && glucose <= 80) {
+                const msg = `血糖値が${glucose}だから、ブドウ糖２個食べた後に15分タイマーをセットして確認すればいい？`;
+                document.getElementById('snack-message-text').textContent = msg;
+                document.getElementById('snack-copy-status').textContent = '';
+                messageBox.classList.remove('hidden');
+            }
+        }
+
+        async function copySnackMessage() {
+            const text = document.getElementById('snack-message-text').textContent;
+            const status = document.getElementById('snack-copy-status');
+            try {
+                await navigator.clipboard.writeText(text);
+                status.textContent = 'コピーしました。';
+            } catch (e) {
+                const area = document.createElement('textarea'); area.value = text; document.body.appendChild(area); area.select();
+                const ok = document.execCommand('copy'); area.remove();
+                status.textContent = ok ? 'コピーしました。' : 'コピーできませんでした。文章を長押ししてコピーしてください。';
+            }
+        }
+
         // アプリの状態管理
         const state = {
             activeTab: 'carb',       // 'carb' | 'pocari'
@@ -946,6 +1104,11 @@
             window.resetCurrentMode = resetCurrentMode;
             window.copyCarbResult = copyCarbResult;
             window.copyPocariResult = copyPocariResult;
+            window.openPage = openPage;
+            window.goHome = goHome;
+            window.calculateSnack = calculateSnack;
+            window.copySnackMessage = copySnackMessage;
+            document.getElementById('header-reset').classList.add('hidden');
 
             calculateCarb();
             calculatePocari();
