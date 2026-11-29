@@ -80,10 +80,10 @@
                 <p class="text-sm sm:text-base text-slate-600 font-bold">タップすると、それぞれのページが開きます</p>
             </div>
             <div class="grid grid-cols-1 gap-4">
-                <button onclick="openPage('snack')" class="w-full bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5 shadow-sm flex items-center gap-4 text-left active:scale-[0.99] transition">
+                <button onclick="openPage('snack')" class="w-full bg-amber-50 border-2 border-amber-300 rounded-3xl p-5 shadow-sm flex items-center gap-4 text-left active:scale-[0.99] transition">
                     <span class="text-5xl shrink-0">🍬</span>
-                    <span class="flex-1"><span class="block text-xl sm:text-2xl font-extrabold text-emerald-800">① 補食</span><span class="block text-sm text-emerald-700 font-bold mt-1">血糖値と下がり方から確認</span></span>
-                    <span class="text-2xl text-emerald-700">›</span>
+                    <span class="flex-1"><span class="block text-xl sm:text-2xl font-extrabold text-amber-800">① 補食</span><span class="block text-sm text-amber-700 font-bold mt-1">血糖値と下がり方から確認</span></span>
+                    <span class="text-2xl text-amber-700">›</span>
                 </button>
                 <button onclick="openPage('carb')" class="w-full bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5 shadow-sm flex items-center gap-4 text-left active:scale-[0.99] transition">
                     <span class="text-5xl shrink-0">🍙</span>
@@ -134,7 +134,7 @@
         <nav aria-label="計算モードの選択" class="grid grid-cols-2 gap-3 sm:gap-4">
             <button id="tab-carb" onclick="switchTab('carb')" class="tab-active-carb p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer">
                 <span class="text-2xl sm:text-3xl">🍙</span>
-                <span class="text-center leading-snug">① 食事・おやつの<br class="sm:hidden">糖質量</span>
+                <span class="text-center leading-snug">② 食事・おやつの<br class="sm:hidden">糖質量</span>
             </button>
             <button id="tab-pocari" onclick="switchTab('pocari')" class="bg-white text-slate-700 border-slate-300 hover:bg-sky-50 p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer">
                 <!-- ポカリスウェットのペットボトルSVGイラスト（統一デザイン） -->
@@ -144,7 +144,7 @@
                     <rect x="20.5" y="29" width="23" height="17" fill="#0284C7"/>
                     <path d="M20.5 34C26 31 38 37 43.5 34V40C38 43 26 37 20.5 40V34Z" fill="#FFFFFF"/>
                 </svg>
-                <span class="text-center leading-snug">② 運動前の<br class="sm:hidden">ポカリ量</span>
+                <span class="text-center leading-snug">③ 運動前の<br class="sm:hidden">ポカリ量</span>
             </button>
         </nav>
 
