@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>糖質管理・運動前補食計算アプリ（サポートナビ）</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: 読みやすい丸ゴシック系フォント -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'M PLUS Rounded 1c', sans-serif;
+            background-color: #f0f7ff;
+            color: #1e293b;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* 数値入力欄のスピナーを見やすく大きく調整 */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            opacity: 1;
+            height: 44px;
+            width: 28px;
+            cursor: pointer;
+        }
+        /* スムーズな水位アニメーション */
+        .bottle-water {
+            transition: y 0.6s cubic-bezier(0.34, 1.56, 0.64, 1), height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        /* アクティブなタブの強調 */
+        .tab-active-carb {
+            background-color: #059669;
+            color: #ffffff;
+            border-color: #047857;
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
+        }
+        .tab-active-pocari {
+            background-color: #0284c7;
+            color: #ffffff;
+            border-color: #0369a1;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ヘッダー -->
+    <header class="bg-white border-b-2 border-slate-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-sky-100 flex items-center justify-center text-sky-700 font-extrabold text-xl border-2 border-sky-300 shrink-0">
+                    🩺
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold text-slate-800 leading-tight">
+                        糖質・補食サポートナビ
+                    </h1>
+                    <p class="text-xs sm:text-sm text-slate-500 font-bold">
+                        じぶんで けいさん してみよう！
+                    </p>
+                </div>
+            </div>
+            <button onclick="resetCurrentMode()" class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-bold text-sm sm:text-base border-2 border-slate-300 transition flex items-center gap-1.5 shrink-0">
+                <span>🔄</span>
+                <span>リセット</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-5 space-y-6">
+
+        <!-- モード切り替えタブ（大きな押しやすいボタン） -->
+        <nav aria-label="計算モードの選択" class="grid grid-cols-2 gap-3 sm:gap-4">
+            <button id="tab-carb" onclick="switchTab('carb')" class="tab-active-carb p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer">
+                <span class="text-2xl sm:text-3xl">🍙</span>
+                <span class="text-center leading-snug">① 食事・おやつの<br class="sm:hidden">糖質量</span>
+            </button>
+            <button id="tab-pocari" onclick="switchTab('pocari')" class="bg-white text-slate-700 border-slate-300 hover:bg-sky-50 p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer">
+                <!-- ポカリスウェットのペットボトルSVGイラスト（統一デザイン） -->
+                <svg class="w-8 h-8 sm:w-9 sm:h-9 shrink-0" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="24" y="4" width="16" height="7" rx="2" fill="#0284C7"/>
+                    <path d="M25 11H39L45 20V54C45 57.3137 42.3137 60 39 60H25C21.6863 60 19 57.3137 19 54V20L25 11Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+                    <rect x="20.5" y="29" width="23" height="17" fill="#0284C7"/>
+                    <path d="M20.5 34C26 31 38 37 43.5 34V40C38 43 26 37 20.5 40V34Z" fill="#FFFFFF"/>
+                </svg>
+                <span class="text-center leading-snug">② 運動前の<br class="sm:hidden">ポカリ量</span>
+            </button>
+        </nav>
+
+        <!-- =========================================================
+             セクション1：カーボカウントに基づく糖質量計算
+             ========================================================= -->
+        <section id="section-carb" class="space-y-5">
+            
+            <!-- ヘッダーバナー -->
+            <div class="bg-emerald-600 text-white p-4 sm:p-5 rounded-3xl shadow-md flex items-center gap-4">
+                <div class="text-4xl sm:text-5xl bg-white/20 p-3 rounded-2xl shrink-0">🍱</div>
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold">食事・おやつの糖質量</h2>
+                    <p class="text-emerald-50 text-sm sm:text-base mt-1 font-bold">
+                        パッケージの「栄養成分表示」を見て、食べる分の糖質を計算しよう！
+                    </p>
+                </div>
+            </div>
+
+            <!-- ステップ1：食品表示の数字を入れる -->
+            <div class="bg-white p-5 sm:p-6 rounded-3xl border-2 border-emerald-200 shadow-sm space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="bg-emerald-600 text-white font-extrabold px-3.5 py-1 rounded-full text-sm sm:text-base">ステップ 1</span>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">パッケージの表示を見て選ぼう</h3>
+                </div>
+
+                <!-- 計算方法の選択ボタン（4つ） -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <button id="formula-btn-direct" onclick="setCarbFormula('direct')" class="p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-extrabold text-left flex items-center gap-3 transition">
+                        <span class="text-xl">①</span>
+                        <span class="text-sm sm:text-base">「糖質」がそのまま書いてある</span>
+                    </button>
+                    <button id="formula-btn-fiber" onclick="setCarbFormula('fiber')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-left flex items-center gap-3 transition">
+                        <span class="text-xl">②</span>
+                        <span class="text-sm sm:text-base">「炭水化物」と「食物繊維」がある</span>
+                    </button>
+                    <button id="formula-btn-kcal" onclick="setCarbFormula('kcal')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-left flex items-center gap-3 transition">
+                        <span class="text-xl">③</span>
+                        <span class="text-sm sm:text-base">エネルギー(kcal)から計算する</span>
+                    </button>
+                    <button id="formula-btn-zero" onclick="setCarbFormula('zero')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-left flex items-center gap-3 transition">
+                        <span class="text-xl">④</span>
+                        <span class="text-sm sm:text-base">「糖質0（ゼロ）」と書いてある</span>
+                    </button>
+                </div>
+
+                <!-- ①「糖質」直接入力フォーム -->
+                <div id="carb-form-direct" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <label for="input-direct-sugar" class="block font-extrabold text-slate-800 text-base sm:text-lg">
+                        表示に書いてある「糖質」の数字（g）
+                    </label>
+                    <div class="flex items-center gap-3">
+                        <input type="number" id="input-direct-sugar" min="0" step="1" placeholder="例: 25" oninput="calculateCarb()" class="w-full max-w-xs text-2xl sm:text-3xl font-extrabold p-3.5 rounded-2xl border-2 border-emerald-400 focus:border-emerald-600 focus:outline-none bg-white text-slate-900">
+                        <span class="text-xl font-extrabold text-slate-700">g</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-600 font-bold">
+                        ※「糖質」の記載がなく「炭水化物」だけ書いてある食品（お菓子やジュースなど）は、「炭水化物」の数字を入れても大丈夫です。
+                    </p>
+                </div>
+
+                <!-- ②「炭水化物 − 食物繊維」フォーム -->
+                <div id="carb-form-fiber" class="hidden bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="input-carbs" class="block font-extrabold text-slate-800 text-base mb-1.5">
+                                炭水化物（g）
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="input-carbs" min="0" step="1" placeholder="例: 30" oninput="calculateCarb()" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-emerald-400 focus:border-emerald-600 focus:outline-none bg-white">
+                                <span class="text-lg font-extrabold text-slate-700">g</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label for="input-fiber" class="block font-extrabold text-slate-800 text-base mb-1.5">
+                                食物繊維（g）<span class="text-xs text-slate-500 font-normal">※なければ空欄</span>
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="input-fiber" min="0" step="1" placeholder="例: 4" oninput="calculateCarb()" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none bg-white">
+                                <span class="text-lg font-extrabold text-slate-700">g</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-white p-3 rounded-xl border border-emerald-200 text-xs sm:text-sm text-slate-700 font-bold">
+                        計算のしかた： <strong>糖質(g) ＝ 炭水化物(g) − 食物繊維(g)</strong><br>
+                        <span class="text-slate-500">※食物繊維が空欄のときは「0g」として計算します。</span>
+                    </div>
+                </div>
+
+                <!-- ③「エネルギーから逆算」フォーム -->
+                <div id="carb-form-kcal" class="hidden bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                            <label for="input-kcal" class="block font-extrabold text-slate-800 text-sm sm:text-base mb-1">
+                                エネルギー (kcal)
+                            </label>
+                            <input type="number" id="input-kcal" min="0" step="1" placeholder="例: 200" oninput="calculateCarb()" class="w-full text-xl sm:text-2xl font-extrabold p-3 rounded-2xl border-2 border-emerald-400 focus:border-emerald-600 focus:outline-none bg-white">
+                        </div>
+                        <div>
+                            <label for="input-protein" class="block font-extrabold text-slate-800 text-sm sm:text-base mb-1">
+                                たんぱく質 (g)
+                            </label>
+                            <input type="number" id="input-protein" min="0" step="1" placeholder="例: 5" oninput="calculateCarb()" class="w-full text-xl sm:text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none bg-white">
+                        </div>
+                        <div>
+                            <label for="input-fat" class="block font-extrabold text-slate-800 text-sm sm:text-base mb-1">
+                                脂質 (g)
+                            </label>
+                            <input type="number" id="input-fat" min="0" step="1" placeholder="例: 8" oninput="calculateCarb()" class="w-full text-xl sm:text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none bg-white">
+                        </div>
+                    </div>
+                    <div class="bg-amber-50 p-3.5 rounded-xl border border-amber-300 text-xs sm:text-sm text-amber-900 font-bold space-y-1">
+                        <p>計算式： <strong>｛エネルギー − (たんぱく質×4) − (脂質×9)｝ ÷ 4</strong></p>
+                        <p class="text-amber-800 font-normal">
+                            ⚠️ 注意：食物繊維が多い食品や、ゼロカロリー甘味料（糖アルコール）を使った食品では、実際の糖質より多めに計算されることがあります。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- ④「糖質0（ゼロ）」選択時の案内 -->
+                <div id="carb-form-zero" class="hidden bg-emerald-50 p-4 rounded-2xl border-2 border-emerald-300 space-y-2">
+                    <div class="flex items-center gap-2 text-emerald-900 font-extrabold text-base sm:text-lg">
+                        <span>✨</span>
+                        <span>「糖質0（ゼロ）」の表示がえらばれました</span>
+                    </div>
+                    <p class="text-sm sm:text-base text-slate-800 font-bold leading-relaxed">
+                        「糖質0（ゼロ）」と書かれた飲み物やゼリーは、基本的に<strong>「糖質 0g」</strong>として計算して大丈夫です！
+                    </p>
+                    <div class="bg-white p-3 rounded-xl border border-emerald-200 text-xs sm:text-sm text-slate-700 space-y-1">
+                        <p class="font-extrabold text-amber-700">⚠️ しっておこう（大切なルール）</p>
+                        <p>・日本のルールでは、100ml（100g）あたり糖質が<strong>0.5g未満</strong>なら「糖質0」と書いてよいことになっています。</p>
+                        <p>・1本や1個ならほとんど血糖値は上がりませんが、<strong>何本も飲みすぎたり食べすぎたりすると血糖値が上がることがある</strong>ので気をつけましょう。</p>
+                    </div>
+                </div>
+
+                <!-- エラー・警告メッセージ表示エリア（ステップ1） -->
+                <div id="carb-step1-alert" class="hidden p-3.5 rounded-2xl bg-red-50 border-2 border-red-300 text-red-800 font-extrabold text-sm sm:text-base"></div>
+            </div>
+
+            <!-- ステップ2：食べる量（単位・按分）を入れる -->
+            <div class="bg-white p-5 sm:p-6 rounded-3xl border-2 border-emerald-200 shadow-sm space-y-4">
+                <div class="flex items-center gap-2.5">
+                    <span class="bg-emerald-600 text-white font-extrabold px-3.5 py-1 rounded-full text-sm sm:text-base">ステップ 2</span>
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-800">表示の単位と、実際に食べる（飲む）量を入れよう</h3>
+                </div>
+
+                <!-- 基準単位の選択 -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <button id="unit-btn-piece" onclick="setUnitType('piece')" class="p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition">
+                        <span>🍪</span>
+                        <span>1個・1本あたり</span>
+                    </button>
+                    <button id="unit-btn-weight" onclick="setUnitType('weight')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition">
+                        <span>⚖️</span>
+                        <span>重さ・量(100g・100ml)あたり</span>
+                    </button>
+                    <button id="unit-btn-pack" onclick="setUnitType('pack')" class="p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition">
+                        <span>📦</span>
+                        <span>1箱・1袋・1本(全体)あたり</span>
+                    </button>
+                </div>
+
+                <!-- 単位別の入力フォーム -->
+                <!-- A: 1個・1本あたり -->
+                <div id="unit-form-piece" class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3">
+                    <label for="input-eat-pieces" class="block font-extrabold text-slate-800 text-base sm:text-lg">
+                        何個（何本・何枚）食べますか？
+                    </label>
+                    <div class="flex flex-wrap items-center gap-3">
+                        <input type="number" id="input-eat-pieces" value="1" min="0" step="1" oninput="calculateCarb()" class="w-36 text-2xl sm:text-3xl font-extrabold p-3 rounded-2xl border-2 border-emerald-400 focus:border-emerald-600 focus:outline-none bg-white text-center">
+                        <span class="text-xl font-extrabold text-slate-700">個（本）</span>
+                        <!-- よく使う個数ショートカット -->
+                        <div class="flex gap-2 ml-auto">
+                            <button type="button" onclick="setQuickValue('input-eat-pieces', 0.5)" class="px-3.5 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-emerald-50 font-extrabold text-slate-700 text-sm">半分 (0.5)</button>
+                            <button type="button" onclick="setQuickValue('input-eat-pieces', 1)" class="px-3.5 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-emerald-50 font-extrabold text-slate-700 text-sm">1個</button>
+                            <button type="button" onclick="setQuickValue('input-eat-pieces', 2)" class="px-3.5 py-2 rounded-xl bg-white border-2 border-slate-300 hover:bg-emerald-50 font-extrabold text-slate-700 text-sm">2個</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- B: 重さ・量（100g / 100ml など）あたり -->
+                <div id="unit-form-weight" class="hidden bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <!-- 単位（g / ml）選択スイッチ -->
+                    <div class="flex flex-wrap items-center gap-3 bg-white p-3 rounded-2xl border border-slate-200">
+                        <span class="font-extrabold text-slate-700 text-sm sm:text-base">単位をえらぶ：</span>
+                        <div class="flex gap-2">
+                            <button type="button" id="sub-unit-g" onclick="setWeightSubUnit('g')" class="px-5 py-2 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white font-extrabold text-base transition">
+                                g（グラム）
+                            </button>
+                            <button type="button" id="sub-unit-ml" onclick="setWeightSubUnit('ml')" class="px-5 py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-base transition">
+                                ml（ミリリットル）
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label id="label-base-weight" for="input-base-weight" class="block font-extrabold text-slate-800 text-base mb-1.5">
+                                表示の基準の重さ (g)
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="input-base-weight" value="100" min="0" step="1" oninput="calculateCarb()" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none bg-white">
+                                <span id="suffix-base-weight" class="text-lg font-extrabold text-slate-700">g</span>
+                            </div>
+                        </div>
+                        <div>
+                            <label id="label-eat-weight" for="input-eat-weight" class="block font-extrabold text-slate-800 text-base mb-1.5">
+                                実際に食べる重さ (g)
+                            </label>
+                            <div class="flex items-center gap-2">
+                                <input type="number" id="input-eat-weight" min="0" step="1" placeholder="例: 50" oninput="calculateCarb()" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-emerald-400 focus:border-emerald-600 focus:outline-none bg-white">
+                                <span id="suffix-eat-weight" class="text-lg font-extrabold text-slate-700">g</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- C: 1箱・1袋・1本（全体）あたり -->
+                <div id="unit-form-pack" class="hidden bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
+                    <p class="text-xs sm:text-sm text-slate-600 font-bold">
+                        ※「1箱あたり」「1袋あたり」「1本(500ml)あたり」と書かれているときに使います。
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="input-pack-total" class="block font-extrabold text-slate-800 text-base mb-1.5">
+                                全部で何個（何g・何ml）入り？
+                            </label>
+                            <input type="number" id="input-pack-total" min="0" step="1" placeholder="例: 12 または 500" oninput="calculateCarb()" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300 focus:border-emerald-600 focus:outline-none bg-white">
+                        </div>
+                        <div>
+                            <label for="input-pack-eat" class="block font-extrabold text-slate-800 text-base mb-1.5">
+                                実際に食べる（飲む）量
+                            </label>
+                            <input type="number" id="input-pack-eat" min="0" step="1" placeholder="例: 3 または 200" oninput="calculateCarb()" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-emerald-400 focus:border-emerald-600 focus:outline-none bg-white">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- エラー・警告メッセージ表示エリア（ステップ2） -->
+                <div id="carb-step2-alert" class="hidden p-3.5 rounded-2xl bg-red-50 border-2 border-red-300 text-red-800 font-extrabold text-sm sm:text-base"></div>
+            </div>
+
+            <!-- ステップ3：計算結果ボックス -->
+            <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white p-6 rounded-3xl shadow-lg space-y-4">
+                <div class="flex items-center justify-between">
+                    <span class="bg-white/20 px-3.5 py-1 rounded-full text-sm font-extrabold">計算の結果</span>
+                    <button onclick="copyCarbResult()" class="px-4 py-2 rounded-xl bg-white text-emerald-800 hover:bg-emerald-50 active:scale-95 font-extrabold text-sm shadow transition flex items-center gap-1.5">
+                        <span>📋</span>
+                        <span id="copy-carb-text">結果をコピー</span>
+                    </button>
+                </div>
+
+                <div class="bg-white text-slate-900 p-5 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                    <div>
+                        <p class="text-base sm:text-lg font-extrabold text-slate-600">あなたが食べる（飲む）糖質の量</p>
+                        <p id="carb-formula-summary" class="text-xs sm:text-sm text-slate-500 font-bold mt-1">
+                            基準の糖質：0.0g × 1個
+                        </p>
+                    </div>
+                    <div class="flex items-baseline gap-2">
+                        <span id="result-carb-value" class="text-5xl sm:text-6xl font-extrabold text-emerald-600 tracking-tight">0.0</span>
+                        <span class="text-2xl sm:text-3xl font-extrabold text-slate-700">g</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================================
+             セクション2：運動前のポカリスウェット摂取量計算
+             ========================================================= -->
+        <section id="section-pocari" class="hidden space-y-5">
+
+            <!-- ヘッダーバナー（ポカリスウェットのイメージカラー＆ボトルSVG） -->
+            <div class="bg-gradient-to-r from-sky-600 to-blue-600 text-white p-4 sm:p-5 rounded-3xl shadow-md flex items-center gap-4">
+                <div class="bg-white p-2.5 rounded-2xl shrink-0 shadow-inner">
+                    <svg class="w-12 h-12 sm:w-14 sm:h-14" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect x="24" y="4" width="16" height="7" rx="2" fill="#0284C7"/>
+                        <path d="M25 11H39L45 20V54C45 57.3137 42.3137 60 39 60H25C21.6863 60 19 57.3137 19 54V20L25 11Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="3"/>
+                        <rect x="20.5" y="29" width="23" height="17" fill="#0284C7"/>
+                        <path d="M20.5 34C26 31 38 37 43.5 34V40C38 43 26 37 20.5 40V34Z" fill="#FFFFFF"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-xl sm:text-2xl font-extrabold">運動前のポカリスウェット量</h2>
+                    <p class="text-sky-100 text-sm sm:text-base mt-1 font-bold">
+                        運動する前の血糖値を入れて、飲む量（ml）を自動計算しよう！
+                    </p>
+                </div>
+            </div>
+
+            <!-- 入力エリア（①目標血糖値 と ②実測値） -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                
+                <!-- ① 目標とする血糖値 -->
+                <div class="bg-white p-5 rounded-3xl border-2 border-sky-200 shadow-sm space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center text-base shrink-0">①</span>
+                        <label for="targetBG" class="text-lg font-extrabold text-slate-800">目標とする血糖値</label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="targetBG" min="0" max="500" step="1" placeholder="例: 150" oninput="calculatePocari()" class="w-full text-3xl sm:text-4xl font-extrabold p-3.5 rounded-2xl border-2 border-sky-400 focus:border-sky-600 focus:outline-none bg-sky-50/40 text-slate-900">
+                        <span class="text-base sm:text-lg font-extrabold text-slate-600 shrink-0">mg/dL</span>
+                    </div>
+                    <!-- よく使う目標値のワンタップボタン -->
+                    <div class="pt-1">
+                        <p class="text-xs font-bold text-slate-500 mb-1.5">よくつかう目標：</p>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="setQuickBG('targetBG', 130)" class="flex-1 py-2 rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 font-extrabold text-base transition">130</button>
+                            <button type="button" onclick="setQuickBG('targetBG', 150)" class="flex-1 py-2 rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 font-extrabold text-base transition">150</button>
+                            <button type="button" onclick="setQuickBG('targetBG', 180)" class="flex-1 py-2 rounded-xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 text-sky-900 font-extrabold text-base transition">180</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ② 血糖値の実測値 -->
+                <div class="bg-white p-5 rounded-3xl border-2 border-sky-200 shadow-sm space-y-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-8 h-8 rounded-full bg-sky-600 text-white font-extrabold flex items-center justify-center text-base shrink-0">②</span>
+                        <label for="currentBG" class="text-lg font-extrabold text-slate-800">血糖値の実測値（いま）</label>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="currentBG" min="0" max="600" step="1" placeholder="例: 110" oninput="calculatePocari()" class="w-full text-3xl sm:text-4xl font-extrabold p-3.5 rounded-2xl border-2 border-sky-400 focus:border-sky-600 focus:outline-none bg-sky-50/40 text-slate-900">
+                        <span class="text-base sm:text-lg font-extrabold text-slate-600 shrink-0">mg/dL</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500 font-bold pt-1">
+                        ※測定器ではかった「いまの血糖値」を入力してください。
+                    </p>
+                </div>
+            </div>
+
+            <!-- 状態・安全アラート表示ボックス（低血糖・高血糖・補給不要時） -->
+            <div id="pocari-status-banner" class="hidden p-4 sm:p-5 rounded-3xl border-2 font-extrabold text-base sm:text-lg leading-relaxed shadow-sm"></div>
+
+            <!-- 自動計算の結果エリア（③ と ④ が連動して表示） -->
+            <div class="bg-sky-50 p-5 sm:p-6 rounded-3xl border-2 border-sky-300 shadow-sm space-y-5">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg sm:text-xl font-extrabold text-slate-800 flex items-center gap-2">
+                        <span>📊</span>
+                        <span>じどうけいさんの結果</span>
+                    </h3>
+                    <button onclick="copyPocariResult()" class="px-4 py-2 rounded-xl bg-white text-sky-800 border-2 border-sky-300 hover:bg-sky-100 active:scale-95 font-extrabold text-sm transition flex items-center gap-1.5">
+                        <span>📋</span>
+                        <span id="copy-pocari-text">結果をコピー</span>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+                    
+                    <!-- 左側2列：③と④のステップ計算 -->
+                    <div class="md:col-span-2 space-y-3">
+                        <!-- ③ 摂取する糖質量 -->
+                        <div class="bg-white p-4 rounded-2xl border-2 border-sky-200 flex items-center justify-between gap-3">
+                            <div>
+                                <p class="font-extrabold text-slate-800 text-base sm:text-lg">③ 必要な糖質の量</p>
+                                <p class="text-xs sm:text-sm text-slate-500 font-bold">(①目標 − ②実測値) ÷ 6</p>
+                            </div>
+                            <div class="flex items-baseline gap-1.5 shrink-0">
+                                <span id="result-pocari-sugar" class="text-3xl sm:text-4xl font-extrabold text-sky-700">0.0</span>
+                                <span class="text-lg font-extrabold text-slate-700">g</span>
+                            </div>
+                        </div>
+
+                        <div class="text-center text-sky-700 font-extrabold text-sm">
+                            ⬇️ ポカリスウェット(100mlあたり糖質6.6g)になおすと…
+                        </div>
+
+                        <!-- ④ ポカリスウェットを飲む量（メイン結果） -->
+                        <div class="bg-gradient-to-r from-sky-600 to-blue-600 text-white p-5 rounded-2xl shadow-md space-y-2">
+                            <p class="font-extrabold text-base sm:text-lg">④ ポカリスウェットを飲む量</p>
+                            <p class="text-xs sm:text-sm text-sky-100 font-bold">(③糖質 ÷ 6.6) × 100</p>
+                            <div class="bg-white text-slate-900 rounded-2xl p-4 mt-2 flex items-baseline justify-center gap-2">
+                                <span id="result-pocari-ml" class="text-5xl sm:text-6xl font-extrabold text-sky-600 tracking-tight">0</span>
+                                <span class="text-2xl sm:text-3xl font-extrabold text-slate-700">ml</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 右側1列：500mlペットボトルの視覚的目安イラスト -->
+                    <div class="bg-white p-4 rounded-2xl border-2 border-sky-200 flex flex-col items-center justify-center text-center space-y-2 h-full">
+                        <p class="text-sm font-extrabold text-slate-700">500mlペットボトルの残り量の目安</p>
+                        <svg class="w-28 h-44" viewBox="0 0 120 200" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="ポカリスウェット500mlペットボトルの残り量の目安">
+                            <!-- キャップ -->
+                            <rect x="44" y="8" width="32" height="14" rx="4" fill="#0284C7"/>
+                            <!-- ボトル輪郭クリップパス -->
+                            <defs>
+                                <clipPath id="bottleClip">
+                                    <path d="M46 22H74L88 46V176C88 184.837 80.8366 192 72 192H48C39.1634 192 32 184.837 32 176V46L46 22Z"/>
+                                </clipPath>
+                            </defs>
+                            <!-- ボトル背景 -->
+                            <path d="M46 22H74L88 46V176C88 184.837 80.8366 192 72 192H48C39.1634 192 32 184.837 32 176V46L46 22Z" fill="#F1F5F9"/>
+                            <!-- 飲んだあとに残る量の水位（アニメーションで変化） -->
+                            <g clip-path="url(#bottleClip)">
+                                <rect id="bottle-water-rect" x="25" y="192" width="70" height="0" fill="#38BDF8" class="bottle-water"/>
+                            </g>
+                            <!-- 目盛り線（250ml = 半分） -->
+                            <line x1="36" y1="115" x2="54" y2="115" stroke="#64748B" stroke-width="2" stroke-dasharray="3 3"/>
+                            <text x="58" y="119" fill="#475569" font-size="11" font-weight="bold">250ml</text>
+                            <!-- ボトル外枠 -->
+                            <path d="M46 22H74L88 46V176C88 184.837 80.8366 192 72 192H48C39.1634 192 32 184.837 32 176V46L46 22Z" stroke="#64748B" stroke-width="4"/>
+                        </svg>
+                        <p id="bottle-guide-text" class="text-xs sm:text-sm font-extrabold text-sky-700">
+                            数字を入れると量がわかります
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 医療安全上の注意喚起フッター -->
+        <footer class="bg-amber-50 border-2 border-amber-300 rounded-3xl p-4 sm:p-5 text-amber-950 space-y-1.5">
+            <div class="flex items-center gap-2 font-extrabold text-base sm:text-lg text-amber-900">
+                <span>⚠️</span>
+                <span>かならず守ろう（大切なやくそく）</span>
+            </div>
+            <p class="text-xs sm:text-sm font-bold leading-relaxed">
+                このアプリは、糖質や補食の量を考えるための<strong>学習・練習サポートツール</strong>です。<br>
+                実際のインスリンの量や、運動前の補食・治療の最終判断は、<strong>かならず主治医の先生・保護者・学校の先生（養護教諭）の指示</strong>にしたがってください。体調が悪いときは無理をせず、すぐに大人に知らせましょう。
+            </p>
+        </footer>
+
+    </main>
+
+    <script>
+        // アプリの状態管理
+        const state = {
+            activeTab: 'carb',       // 'carb' | 'pocari'
+            carbFormula: 'direct',   // 'direct' | 'fiber' | 'kcal' | 'zero'
+            unitType: 'piece',       // 'piece' | 'weight' | 'pack'
+            weightSubUnit: 'g'       // 'g' | 'ml'
+        };
+
+        // タブの切り替え
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            const tabCarb = document.getElementById('tab-carb');
+            const tabPocari = document.getElementById('tab-pocari');
+            const secCarb = document.getElementById('section-carb');
+            const secPocari = document.getElementById('section-pocari');
+
+            if (tabName === 'carb') {
+                tabCarb.className = 'tab-active-carb p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer';
+                tabPocari.className = 'bg-white text-slate-700 border-slate-300 hover:bg-sky-50 p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer';
+                secCarb.classList.remove('hidden');
+                secPocari.classList.add('hidden');
+            } else {
+                tabPocari.className = 'tab-active-pocari p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer';
+                tabCarb.className = 'bg-white text-slate-700 border-slate-300 hover:bg-emerald-50 p-3.5 sm:p-4 rounded-2xl border-2 font-extrabold text-base sm:text-lg flex flex-col sm:flex-row items-center justify-center gap-2 transition cursor-pointer';
+                secPocari.classList.remove('hidden');
+                secCarb.classList.add('hidden');
+                calculatePocari();
+            }
+        }
+
+        // カーボカウント計算方法の切り替え
+        function setCarbFormula(formula) {
+            state.carbFormula = formula;
+            const types = ['direct', 'fiber', 'kcal', 'zero'];
+            types.forEach(t => {
+                const btn = document.getElementById(`formula-btn-${t}`);
+                const form = document.getElementById(`carb-form-${t}`);
+                if (t === formula) {
+                    btn.className = 'p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-extrabold text-left flex items-center gap-3 transition';
+                    form.classList.remove('hidden');
+                } else {
+                    btn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-left flex items-center gap-3 transition';
+                    form.classList.add('hidden');
+                }
+            });
+            calculateCarb();
+        }
+
+        // 基準単位の切り替え（1個 / 重さ・量 / 1箱・1袋）
+        function setUnitType(unit) {
+            state.unitType = unit;
+            const units = ['piece', 'weight', 'pack'];
+            units.forEach(u => {
+                const btn = document.getElementById(`unit-btn-${u}`);
+                const form = document.getElementById(`unit-form-${u}`);
+                if (u === unit) {
+                    btn.className = 'p-3.5 rounded-2xl border-2 border-emerald-600 bg-emerald-50 text-emerald-900 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition';
+                    form.classList.remove('hidden');
+                } else {
+                    btn.className = 'p-3.5 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 transition';
+                    form.classList.add('hidden');
+                }
+            });
+            calculateCarb();
+        }
+
+        // 重さ・量モード時の「g / ml」切り替え
+        function setWeightSubUnit(subUnit) {
+            state.weightSubUnit = subUnit;
+            const btnG = document.getElementById('sub-unit-g');
+            const btnMl = document.getElementById('sub-unit-ml');
+            const labelBase = document.getElementById('label-base-weight');
+            const suffixBase = document.getElementById('suffix-base-weight');
+            const labelEat = document.getElementById('label-eat-weight');
+            const suffixEat = document.getElementById('suffix-eat-weight');
+            const inputEat = document.getElementById('input-eat-weight');
+
+            if (subUnit === 'g') {
+                btnG.className = 'px-5 py-2 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white font-extrabold text-base transition';
+                btnMl.className = 'px-5 py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-base transition';
+                labelBase.textContent = '表示の基準の重さ (g)';
+                suffixBase.textContent = 'g';
+                labelEat.textContent = '実際に食べる重さ (g)';
+                suffixEat.textContent = 'g';
+                inputEat.placeholder = '例: 50';
+            } else {
+                btnMl.className = 'px-5 py-2 rounded-xl border-2 border-emerald-600 bg-emerald-600 text-white font-extrabold text-base transition';
+                btnG.className = 'px-5 py-2 rounded-xl border-2 border-slate-300 bg-white text-slate-700 hover:bg-slate-50 font-extrabold text-base transition';
+                labelBase.textContent = '表示の基準の量 (ml)';
+                suffixBase.textContent = 'ml';
+                labelEat.textContent = '実際に飲む量 (ml)';
+                suffixEat.textContent = 'ml';
+                inputEat.placeholder = '例: 200';
+            }
+            calculateCarb();
+        }
+
+        // クイック入力ヘルパー
+        function setQuickValue(inputId, val) {
+            const el = document.getElementById(inputId);
+            if (el) {
+                el.value = val;
+                calculateCarb();
+            }
+        }
+
+        function setQuickBG(inputId, val) {
+            const el = document.getElementById(inputId);
+            if (el) {
+                el.value = val;
+                calculatePocari();
+            }
+        }
+
+        // 数値の安全取得ヘルパー
+        function getNum(id) {
+            const el = document.getElementById(id);
+            if (!el || el.value === '') return null;
+            const v = parseFloat(el.value);
+            return isNaN(v) ? null : v;
+        }
+
+        // =========================================================
+        // 1. カーボカウントに基づく糖質量計算ロジック
+        // =========================================================
+        function calculateCarb() {
+            const alert1 = document.getElementById('carb-step1-alert');
+            const alert2 = document.getElementById('carb-step2-alert');
+            const resEl = document.getElementById('result-carb-value');
+            const summaryEl = document.getElementById('carb-formula-summary');
+
+            alert1.classList.add('hidden');
+            alert2.classList.add('hidden');
+
+            let baseSugar = 0;
+            let step1Valid = true;
+
+            if (state.carbFormula === 'direct') {
+                const s = getNum('input-direct-sugar');
+                if (s !== null) {
+                    if (s < 0) {
+                        alert1.textContent = '⚠️ 0より大きい数字を入れてください。';
+                        alert1.classList.remove('hidden');
+                        step1Valid = false;
+                    } else {
+                        baseSugar = s;
+                    }
+                }
+            } else if (state.carbFormula === 'fiber') {
+                const c = getNum('input-carbs');
+                const f = getNum('input-fiber') || 0;
+                if (c !== null) {
+                    if (c < 0 || f < 0) {
+                        alert1.textContent = '⚠️ マイナスではない数字を入れてください。';
+                        alert1.classList.remove('hidden');
+                        step1Valid = false;
+                    } else if (f > c) {
+                        alert1.textContent = '⚠️ 食物繊維の数字が、炭水化物より大きくなっています。表示を見直してみよう！';
+                        alert1.classList.remove('hidden');
+                        step1Valid = false;
+                    } else {
+                        baseSugar = c - f;
+                    }
+                }
+            } else if (state.carbFormula === 'kcal') {
+                const kcal = getNum('input-kcal');
+                const p = getNum('input-protein') || 0;
+                const fat = getNum('input-fat') || 0;
+                if (kcal !== null) {
+                    if (kcal < 0 || p < 0 || fat < 0) {
+                        alert1.textContent = '⚠️ マイナスではない数字を入れてください。';
+                        alert1.classList.remove('hidden');
+                        step1Valid = false;
+                    } else {
+                        const calc = (kcal - (p * 4) - (fat * 9)) / 4;
+                        if (calc < 0) {
+                            alert1.textContent = '⚠️ たんぱく質や脂質のカロリーが、全体のエネルギーより大きくなっています。数字を確認しよう！';
+                            alert1.classList.remove('hidden');
+                            step1Valid = false;
+                        } else {
+                            baseSugar = calc;
+                        }
+                    }
+                }
+            } else if (state.carbFormula === 'zero') {
+                baseSugar = 0;
+            }
+
+            if (!step1Valid) {
+                resEl.textContent = '0.0';
+                summaryEl.textContent = '入力内容を確認してください';
+                return;
+            }
+
+            // ステップ2：按分計算
+            let finalSugar = 0;
+            let ratioText = '';
+
+            if (state.unitType === 'piece') {
+                const pieces = getNum('input-eat-pieces');
+                if (pieces === null || pieces < 0) {
+                    if (pieces !== null && pieces < 0) {
+                        alert2.textContent = '⚠️ 食べる個数は0以上の数字を入れてください。';
+                        alert2.classList.remove('hidden');
+                    }
+                    finalSugar = 0;
+                    ratioText = `基準の糖質：${baseSugar.toFixed(1)}g × 0個`;
+                } else {
+                    finalSugar = baseSugar * pieces;
+                    ratioText = `基準の糖質：${baseSugar.toFixed(1)}g × ${pieces}個`;
+                }
+            } else if (state.unitType === 'weight') {
+                const baseW = getNum('input-base-weight');
+                const eatW = getNum('input-eat-weight');
+                const unitLabel = state.weightSubUnit;
+                if (baseW !== null && baseW <= 0) {
+                    alert2.textContent = `⚠️ 表示の基準の量(${unitLabel})は、1以上の数字を入れてください。`;
+                    alert2.classList.remove('hidden');
+                } else if (baseW > 0 && eatW !== null) {
+                    if (eatW < 0) {
+                        alert2.textContent = '⚠️ 食べる（飲む）量は0以上の数字を入れてください。';
+                        alert2.classList.remove('hidden');
+                    } else {
+                        finalSugar = (baseSugar / baseW) * eatW;
+                        ratioText = `${baseW}${unitLabel}あたり${baseSugar.toFixed(1)}g のうち ${eatW}${unitLabel}`;
+                    }
+                } else {
+                    ratioText = `${baseW || 100}${unitLabel}あたり${baseSugar.toFixed(1)}g`;
+                }
+            } else if (state.unitType === 'pack') {
+                const total = getNum('input-pack-total');
+                const eat = getNum('input-pack-eat');
+                if (total !== null && total <= 0) {
+                    alert2.textContent = '⚠️ 全部の量は、1以上の数字を入れてください。';
+                    alert2.classList.remove('hidden');
+                } else if (total > 0 && eat !== null) {
+                    if (eat < 0) {
+                        alert2.textContent = '⚠️ 食べる（飲む）量は0以上の数字を入れてください。';
+                        alert2.classList.remove('hidden');
+                    } else {
+                        finalSugar = baseSugar * (eat / total);
+                        ratioText = `全体(${total})あたり${baseSugar.toFixed(1)}g のうち ${eat}`;
+                    }
+                } else {
+                    ratioText = `全体あたり${baseSugar.toFixed(1)}g`;
+                }
+            }
+
+            // 小数第1位まで丸めて表示
+            const rounded = Math.round(finalSugar * 10) / 10;
+            resEl.textContent = rounded.toFixed(1);
+            summaryEl.textContent = ratioText;
+        }
+
+        // =========================================================
+        // 2. 運動前のポカリスウェット摂取量計算ロジック
+        // =========================================================
+        function calculatePocari() {
+            const target = getNum('targetBG');
+            const current = getNum('currentBG');
+
+            const statusBanner = document.getElementById('pocari-status-banner');
+            const sugarEl = document.getElementById('result-pocari-sugar');
+            const mlEl = document.getElementById('result-pocari-ml');
+            const waterRect = document.getElementById('bottle-water-rect');
+            const guideText = document.getElementById('bottle-guide-text');
+
+            statusBanner.classList.add('hidden');
+
+            // 未入力時
+            if (target === null || current === null) {
+                sugarEl.textContent = '0.0';
+                mlEl.textContent = '0';
+                updateBottleVisual(500);
+                guideText.textContent = '数字を入れると量がわかります';
+                return;
+            }
+
+            // マイナスや異常な数値のチェック
+            if (target < 0 || current < 0) {
+                statusBanner.className = 'p-4 sm:p-5 rounded-3xl border-2 border-red-300 bg-red-50 text-red-800 font-extrabold text-base sm:text-lg leading-relaxed shadow-sm';
+                statusBanner.innerHTML = '⚠️ 0より大きい血糖値を入力してください。';
+                statusBanner.classList.remove('hidden');
+                sugarEl.textContent = '0.0';
+                mlEl.textContent = '0';
+                updateBottleVisual(500);
+                return;
+            }
+
+            // 緊急アラート：低血糖（70 mg/dL 未満）
+            if (current < 70) {
+                statusBanner.className = 'p-4 sm:p-5 rounded-3xl border-2 border-red-500 bg-red-50 text-red-900 font-extrabold text-base sm:text-lg leading-relaxed shadow-sm';
+                statusBanner.innerHTML = '🚨 <strong>血糖値がとても低いです（低血糖のきけん）！</strong><br>計算を待つ前に、すぐにブドウ糖やジュースをとって、近くの先生や大人に知らせてください！';
+                statusBanner.classList.remove('hidden');
+            }
+            // 注意アラート：高血糖（250 mg/dL 以上）
+            else if (current >= 250) {
+                statusBanner.className = 'p-4 sm:p-5 rounded-3xl border-2 border-amber-400 bg-amber-50 text-amber-950 font-extrabold text-base sm:text-lg leading-relaxed shadow-sm';
+                statusBanner.innerHTML = '⚠️ <strong>いまの血糖値が高い状態です。</strong><br>血糖値が高いときの運動は注意が必要です。運動してよいか、先生や医療スタッフに必ず確認してください。';
+                statusBanner.classList.remove('hidden');
+            }
+
+            // ①目標 ≦ ②実測値 の場合（補食不要）
+            if (current >= target) {
+                if (current >= 70 && current < 250) {
+                    statusBanner.className = 'p-4 sm:p-5 rounded-3xl border-2 border-emerald-400 bg-emerald-50 text-emerald-900 font-extrabold text-base sm:text-lg leading-relaxed shadow-sm';
+                    statusBanner.innerHTML = '✅ <strong>いまの血糖値は目標に届いています！</strong><br>運動前にポカリスウェットを追加で飲む必要はありません。';
+                    statusBanner.classList.remove('hidden');
+                }
+                sugarEl.textContent = '0.0';
+                mlEl.textContent = '0';
+                updateBottleVisual(500);
+                guideText.textContent = '飲む必要はありません (0ml)';
+                return;
+            }
+
+            // ③ 摂取する糖質量(g) = (①目標 - ②実測値) ÷ 6
+            const neededSugar = (target - current) / 6;
+            // ④ ポカリスウェットを飲む量(ml) = (③糖質量 ÷ 6.6) × 100
+            const neededMl = (neededSugar / 6.6) * 100;
+
+            const roundedSugar = Math.round(neededSugar * 10) / 10;
+            const roundedMl = Math.round(neededMl);
+
+            sugarEl.textContent = roundedSugar.toFixed(1);
+            mlEl.textContent = roundedMl;
+
+            // 飲む量ではなく、飲んだあとにボトルに残る量を表示する
+            const remainingMl = Math.max(500 - roundedMl, 0);
+            updateBottleVisual(remainingMl);
+
+            if (roundedMl > 500) {
+                guideText.textContent = `500mlボトルは空になります（必要量：${roundedMl}ml）`;
+            } else {
+                const percent = Math.round((remainingMl / 500) * 100);
+                guideText.textContent = `飲んだあとに残る量：約${percent}%（${remainingMl}ml）`;
+            }
+        }
+
+        // 500mlペットボトルの残り量を水位として表示
+        function updateBottleVisual(ml) {
+            const waterRect = document.getElementById('bottle-water-rect');
+            if (!waterRect) return;
+            // ボトル本体は y=46 から y=192 まで（高さ 146px）
+            const maxHeight = 146;
+            const baseBottom = 192;
+            const ratio = Math.min(Math.max(ml / 500, 0), 1);
+            const h = Math.round(maxHeight * ratio);
+            const y = baseBottom - h;
+
+            waterRect.setAttribute('y', y);
+            waterRect.setAttribute('height', h);
+        }
+
+        // リセットボタン処理
+        function resetCurrentMode() {
+            if (state.activeTab === 'carb') {
+                ['input-direct-sugar', 'input-carbs', 'input-fiber', 'input-kcal', 'input-protein', 'input-fat', 'input-eat-weight', 'input-pack-total', 'input-pack-eat'].forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+                document.getElementById('input-eat-pieces').value = '1';
+                document.getElementById('input-base-weight').value = '100';
+                calculateCarb();
+            } else {
+                document.getElementById('targetBG').value = '';
+                document.getElementById('currentBG').value = '';
+                calculatePocari();
+            }
+        }
+
+        // クリップボードコピー（iFrame対応のexecCommand方式）
+        function copyTextToClipboard(text, btnTextId) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            try {
+                document.execCommand('copy');
+                const label = document.getElementById(btnTextId);
+                if (label) {
+                    const orig = label.textContent;
+                    label.textContent = 'コピーしました！';
+                    setTimeout(() => { label.textContent = orig; }, 2000);
+                }
+            } catch (e) {
+                console.error('Copy failed', e);
+            }
+            document.body.removeChild(temp);
+        }
+
+        function copyCarbResult() {
+            const val = document.getElementById('result-carb-value').textContent;
+            const summary = document.getElementById('carb-formula-summary').textContent.trim();
+            copyTextToClipboard(`【糖質計算】食べる糖質量：${val}g（${summary}）`, 'copy-carb-text');
+        }
+
+        function copyPocariResult() {
+            const target = document.getElementById('targetBG').value || '-';
+            const current = document.getElementById('currentBG').value || '-';
+            const sugar = document.getElementById('result-pocari-sugar').textContent;
+            const ml = document.getElementById('result-pocari-ml').textContent;
+            copyTextToClipboard(`【運動前補食】目標：${target}mg/dL / 実測：${current}mg/dL → 必要糖質：${sugar}g / ポカリスウェット：${ml}ml`, 'copy-pocari-text');
+        }
+
+        // 初期化：DOMContentLoadedの発火タイミングに左右されないようにする
+        function initializeApp() {
+            // HTML側のinlineイベントが実行されない環境でも計算できるよう、
+            // 入力欄へイベントリスナーを明示的に登録する
+            document.querySelectorAll('#section-carb input[type="number"]').forEach(input => {
+                input.addEventListener('input', calculateCarb);
+                input.addEventListener('change', calculateCarb);
+            });
+
+            ['targetBG', 'currentBG'].forEach(id => {
+                const input = document.getElementById(id);
+                if (input) {
+                    input.addEventListener('input', calculatePocari);
+                    input.addEventListener('change', calculatePocari);
+                }
+            });
+
+            // 他の環境から呼び出す場合にも関数を参照できるようにする
+            window.calculateCarb = calculateCarb;
+            window.calculatePocari = calculatePocari;
+            window.switchTab = switchTab;
+            window.setCarbFormula = setCarbFormula;
+            window.setUnitType = setUnitType;
+            window.setWeightSubUnit = setWeightSubUnit;
+            window.setQuickValue = setQuickValue;
+            window.setQuickBG = setQuickBG;
+            window.resetCurrentMode = resetCurrentMode;
+            window.copyCarbResult = copyCarbResult;
+            window.copyPocariResult = copyPocariResult;
+
+            calculateCarb();
+            calculatePocari();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeApp, { once: true });
+        } else {
+            initializeApp();
+        }
+    </script>
+</body>
+</html>
