@@ -608,18 +608,12 @@
                 result.innerHTML = '<p class="font-extrabold text-amber-800">入力が必要です</p><p class="font-bold text-slate-700">血糖値・時刻・活動や食事との関係・下がり方をすべて入力してください。</p>';
                 return;
             }
-
-            const glucose = Number(glucoseRaw);
-            const hour = Number(hourRaw);
-            const minute = Number(minuteRaw);
-            const trend = trendEl.value;
-
+            const glucose = Number(glucoseRaw), hour = Number(hourRaw), minute = Number(minuteRaw), trend = trendEl.value;
             if (!Number.isFinite(glucose) || glucose <= 0 || !Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) {
                 result.innerHTML = '<p class="font-extrabold text-amber-800">入力を確認してください</p><p class="font-bold text-slate-700">血糖値、時、分を正しく入力してください。</p>';
                 return;
             }
 
-            // PDFの表に記載された区分。50以下、50〜60未満、60〜70未満…の順。
             let row = -1;
             if (glucose <= 50) row = 0;
             else if (glucose < 60) row = 1;
@@ -631,82 +625,46 @@
 
             const trendIndex = { '↓↓↓': 0, '↓↓': 1, '↓': 2, '安定': 3 }[trend];
             const table = [
-                [
-                    ['ブドウ糖4個〜 ＋ グミ2個', '約15g〜', 'まずブドウ糖で即対応'],
-                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
-                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
-                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', '']
-                ],
-                [
-                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
-                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
-                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', ''],
-                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', '']
-                ],
-                [
-                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
-                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', ''],
-                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
-                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', '']
-                ],
-                [
-                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', ''],
-                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
-                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
-                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', '']
-                ],
-                [
-                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
-                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', ''],
-                    ['ブドウ糖1〜2個 ＋ グミ2個', '約7.5〜10g', ''],
-                    ['様子見（またはグミ1〜2個）', '補食なし〜約5g', '']
-                ],
-                [
-                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', ''],
-                    ['ブドウ糖1〜2個 ＋ グミ2個', '約7.5〜10g', ''],
-                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', ''],
-                    ['補食なし', '補食なし', '15分くらい様子見']
-                ],
-                [
-                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', ''],
-                    ['ブドウ糖1〜2個 ＋ グミ2個', '約7.5〜10g', ''],
-                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', ''],
-                    ['補食なし', '補食なし', '15分くらい様子見']
-                ]
+                [['ブドウ糖4個〜 ＋ グミ2個','約15g〜','まずブドウ糖で即対応'],['ブドウ糖4個 ＋ グミ2個','約15g',''],['ブドウ糖4個 ＋ グミ2個','約15g',''],['ブドウ糖3〜4個 ＋ グミ2個','約12.5〜15g','']],
+                [['ブドウ糖4個 ＋ グミ2個','約15g',''],['ブドウ糖4個 ＋ グミ2個','約15g',''],['ブドウ糖3〜4個 ＋ グミ2個','約12.5〜15g',''],['ブドウ糖2〜3個 ＋ グミ2個','約10〜12.5g','']],
+                [['ブドウ糖4個 ＋ グミ2個','約15g',''],['ブドウ糖3〜4個 ＋ グミ2個','約12.5〜15g',''],['ブドウ糖3個 ＋ グミ2個','約12.5g',''],['ブドウ糖1個 ＋ グミ2個','約7.5g','']],
+                [['ブドウ糖3〜4個 ＋ グミ2個','約12.5〜15g',''],['ブドウ糖3個 ＋ グミ2個','約12.5g',''],['ブドウ糖3個 ＋ グミ2個','約12.5g',''],['ブドウ糖1個 ＋ グミ2個','約7.5g','']],
+                [['ブドウ糖3個 ＋ グミ2個','約12.5g',''],['ブドウ糖2〜3個 ＋ グミ2個','約10〜12.5g',''],['ブドウ糖1〜2個 ＋ グミ2個','約7.5〜10g',''],['様子見（またはグミ1〜2個）','補食なし〜約5g','']],
+                [['ブドウ糖2〜3個 ＋ グミ2個','約10〜12.5g',''],['ブドウ糖1〜2個 ＋ グミ2個','約7.5〜10g',''],['ブドウ糖1個 ＋ グミ2個','約7.5g',''],['補食なし','補食なし','15分くらい様子見']],
+                [['ブドウ糖2〜3個 ＋ グミ2個','約10〜12.5g',''],['ブドウ糖1〜2個 ＋ グミ2個','約7.5〜10g',''],['ブドウ糖1個 ＋ グミ2個','約7.5g',''],['補食なし','補食なし','15分くらい様子見']]
             ];
 
-            let food = '';
-            let amount = '';
-            let point = '';
-            let caution = '';
-            let mealGlucoseCount = null;
+            let food = '', amount = '', point = '', mealGlucoseCount = null;
+            const cautions = [];
 
-            // 「食事前」かつ80以下は、PDF指定のブドウ糖のみの目安を優先。
             if (meal === '食事前' && glucose <= 80) {
-                if (glucose <= 50) mealGlucoseCount = 4;
-                else if (glucose < 60) mealGlucoseCount = 4;
+                if (glucose < 60) mealGlucoseCount = 4;
                 else if (glucose < 70) mealGlucoseCount = 3;
                 else mealGlucoseCount = 2;
                 food = `ブドウ糖${mealGlucoseCount}個`;
                 amount = 'ブドウ糖のみ';
                 point = '食事前の目安';
+            } else if (meal === '食事前' && glucose > 80) {
+                food = '補食なし';
+                amount = '—';
+                point = 'ごはんを先に食べましょう。';
             } else if (row >= 0) {
-                const cell = table[row][trendIndex];
-                food = cell[0];
-                amount = cell[1];
-                point = cell[2];
+                [food, amount, point] = table[row][trendIndex];
             } else {
                 food = '個別の指示を確認';
                 amount = 'この表に該当する目安なし';
                 point = '自己判断せず、担当者に確認してください。';
-                caution = '資料に具体的な補食目安がありません。個別の指示を確認してください。';
             }
 
-            if (['学習・作業', '軽い運動・屋外', '強めの運動'].includes(meal)) {
-                caution = '補食後も血糖値に注意しましょう。';
+            if (trend === '↓↓↓') {
+                cautions.push('急激に下がっているかもしれません。補食後も気をつけましょう。');
+            } else if (trend === '↓↓' || trend === '↓') {
+                cautions.push('下がるスピードが速いかもしれないので、補食後も気をつけましょう。');
+            } else if (trend === '安定' && ['学習・作業', '軽い運動・屋外', '強めの運動'].includes(meal)) {
+                cautions.push('下がりやすい活動なので、補食後も気をつけましょう。');
             }
 
-            result.innerHTML = `<h3 class="text-xl font-extrabold text-slate-800">補食の目安</h3><div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 space-y-2"><p class="text-sm font-bold text-emerald-800">食べるもの</p><p class="text-2xl font-extrabold text-emerald-900">${food}</p><p class="font-extrabold text-slate-700">糖質量：${amount}</p>${point ? `<p class="font-bold text-slate-700">ポイント：${point}</p>` : ''}</div>${caution ? `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-amber-900 font-bold text-sm">⚠️ ${caution}</div>` : ''}<p class="text-xs text-slate-500 font-bold">入力：血糖値 ${glucose} mg/dL ／ ${trend} ／ ${meal}</p>`;
+            result.innerHTML = `<h3 class="text-xl font-extrabold text-slate-800">補食の目安</h3><div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 space-y-2"><p class="text-sm font-bold text-emerald-800">食べるもの</p><p class="text-2xl font-extrabold text-emerald-900">${food}</p><p class="font-extrabold text-slate-700">糖質量：${amount}</p>${point ? `<p class="font-bold text-slate-700">ポイント：${point}</p>` : ''}</div>${cautions.map(message => `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-amber-900 font-bold text-sm">⚠️ ${message}</div>`).join('')}<p class="text-xs text-slate-500 font-bold">入力：血糖値 ${glucose} mg/dL ／ ${trend} ／ ${meal}</p>`;
 
             if (meal === '食事前' && glucose <= 80) {
                 const msg = `血糖値が${glucose}だから、ブドウ糖${mealGlucoseCount}個食べた後に15分タイマーをセットして確認すればいい？`;
