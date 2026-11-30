@@ -648,6 +648,10 @@
                 food = '補食なし';
                 amount = '—';
                 point = 'ごはんを先に食べましょう。';
+            } else if (['学習・作業', '軽い運動・屋外', '強めの運動'].includes(meal) && glucose >= 81 && glucose <= 120) {
+                food = 'ブドウ糖1個 ＋ グミ2個';
+                amount = '約7.5g';
+                point = '下がるのを早めにストップさせる';
             } else if (row >= 0) {
                 [food, amount, point] = table[row][trendIndex];
             } else {
