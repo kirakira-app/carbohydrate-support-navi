@@ -113,7 +113,7 @@
                     <div><label for="snack-hour" class="block font-extrabold text-slate-800 mb-2">2．時（0〜23）</label><input id="snack-hour" type="number" min="0" max="23" inputmode="numeric" placeholder="12" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300"></div>
                     <div><label for="snack-minute" class="block font-extrabold text-slate-800 mb-2">分（0〜59）</label><input id="snack-minute" type="number" min="0" max="59" inputmode="numeric" placeholder="15" class="w-full text-2xl font-extrabold p-3 rounded-2xl border-2 border-slate-300"></div>
                 </div>
-                <div><label for="snack-meal" class="block font-extrabold text-slate-800 mb-2">3．食事との関係（必須）</label><select id="snack-meal" required class="w-full text-lg font-bold p-3 rounded-2xl border-2 border-slate-300 bg-white"><option value="">選んでください</option><option>食事直前</option><option>食事直後</option><option>その他</option></select></div>
+                <div><label for="snack-meal" class="block font-extrabold text-slate-800 mb-2">3．活動や食事との関係（必須）</label><select id="snack-meal" required class="w-full text-lg font-bold p-3 rounded-2xl border-2 border-slate-300 bg-white"><option value="">選んでください</option><option>学習・作業</option><option>軽い運動・屋外</option><option>強めの運動</option><option>食事前</option><option>食事後</option><option>その他</option></select></div>
                 <fieldset><legend class="block font-extrabold text-slate-800 mb-2">4．血糖値の下がり方（必須）</legend><p class="text-sm text-slate-600 font-bold mb-3">↓の本数が多いほど、下がる速さが速い状態です。</p><div class="grid grid-cols-2 gap-2">
                     <label class="cursor-pointer"><input class="peer sr-only" type="radio" name="snack-trend" value="↓↓↓"><span class="block text-center p-3 rounded-2xl border-2 border-slate-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 font-extrabold text-xl">↓↓↓</span></label>
                     <label class="cursor-pointer"><input class="peer sr-only" type="radio" name="snack-trend" value="↓↓"><span class="block text-center p-3 rounded-2xl border-2 border-slate-300 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 font-extrabold text-xl">↓↓</span></label>
@@ -605,52 +605,111 @@
             result.classList.remove('hidden');
 
             if (glucoseRaw === '' || hourRaw === '' || minuteRaw === '' || !meal || !trendEl) {
-                result.innerHTML = '<p class="font-extrabold text-amber-800">入力が必要です</p><p class="font-bold text-slate-700">血糖値・時刻・食事との関係・下がり方をすべて入力してください。</p>';
+                result.innerHTML = '<p class="font-extrabold text-amber-800">入力が必要です</p><p class="font-bold text-slate-700">血糖値・時刻・活動や食事との関係・下がり方をすべて入力してください。</p>';
                 return;
             }
-            const glucose = Number(glucoseRaw), hour = Number(hourRaw), minute = Number(minuteRaw), trend = trendEl.value;
+
+            const glucose = Number(glucoseRaw);
+            const hour = Number(hourRaw);
+            const minute = Number(minuteRaw);
+            const trend = trendEl.value;
+
             if (!Number.isFinite(glucose) || glucose <= 0 || !Number.isInteger(hour) || hour < 0 || hour > 23 || !Number.isInteger(minute) || minute < 0 || minute > 59) {
                 result.innerHTML = '<p class="font-extrabold text-amber-800">入力を確認してください</p><p class="font-bold text-slate-700">血糖値、時、分を正しく入力してください。</p>';
                 return;
             }
 
-            let food = '', amount = '', point = '', caution = '';
-            // 50以下・急降下（↓↓または↓↓↓）
-            if (glucose <= 50 && (trend === '↓↓' || trend === '↓↓↓')) {
-                food = 'ブドウ糖4個 ＋ グミ2個'; amount = '約15g'; point = 'すぐにしっかり上げて！';
-            // 51以上・速い下降（↓↓／↓↓↓）は、該当する「↓」の目安を提示し確認を促す
-            } else if (glucose >= 51 && (trend === '↓↓' || trend === '↓↓↓')) {
-                if (glucose >= 70 && glucose < 80) {
-                    food = 'ブドウ糖3個 ＋ グミ2個'; amount = '約12.5g'; point = '早めに上げてキープする';
-                    caution = '下がる速さが速いため、「↓」の場合の目安を表示しています。実際に食べる前に、個別の指示を確認してください。';
-                } else if (glucose >= 80 && glucose <= 100) {
-                    food = 'ブドウ糖1個 ＋ グミ2個'; amount = '約7.5g'; point = 'ゆるやかにもたせる';
-                    caution = '下がる速さが速いため、「↓」の場合の目安を表示しています。実際に食べる前に、個別の指示を確認してください。';
-                } else {
-                    food = '個別の指示を確認'; amount = 'この表に該当する目安なし'; point = '自己判断せず、担当者に確認してください。';
-                    caution = '51以上で下降が速い場合ですが、この血糖値の範囲に対応する「↓」の補食量は資料にありません。個別の指示を確認してください。';
-                }
-            // 70～80・ゆるやかな下降
-            } else if (glucose >= 70 && glucose < 80 && trend === '↓') {
-                food = 'ブドウ糖3個 ＋ グミ2個'; amount = '約12.5g'; point = '早めに上げてキープする';
-            // 70～80・安定
-            } else if (glucose >= 70 && glucose <= 80 && trend === '安定') {
-                food = 'ブドウ糖1個 ＋ グミ2個'; amount = '約7.5g'; point = 'ゆるやかにもたせる';
-            // 80～100・ゆるやかに下降（利用者指定：70～80安定と同じ）
-            } else if (glucose >= 80 && glucose <= 100 && trend === '↓') {
-                food = 'ブドウ糖1個 ＋ グミ2個'; amount = '約7.5g'; point = '下がるのを早めにストップさせる';
-            // 100・安定
-            } else if (glucose === 100 && trend === '安定') {
-                food = '補食なしでOK'; amount = '様子見'; point = '15分くらい血糖値を気にしよう';
+            // PDFの表に記載された区分。50以下、50〜60未満、60〜70未満…の順。
+            let row = -1;
+            if (glucose <= 50) row = 0;
+            else if (glucose < 60) row = 1;
+            else if (glucose < 70) row = 2;
+            else if (glucose < 80) row = 3;
+            else if (glucose < 90) row = 4;
+            else if (glucose < 100) row = 5;
+            else if (glucose === 100) row = 6;
+
+            const trendIndex = { '↓↓↓': 0, '↓↓': 1, '↓': 2, '安定': 3 }[trend];
+            const table = [
+                [
+                    ['ブドウ糖4個〜 ＋ グミ2個', '約15g〜', 'まずブドウ糖で即対応'],
+                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
+                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
+                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', '']
+                ],
+                [
+                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
+                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
+                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', ''],
+                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', '']
+                ],
+                [
+                    ['ブドウ糖4個 ＋ グミ2個', '約15g', ''],
+                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', ''],
+                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
+                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', '']
+                ],
+                [
+                    ['ブドウ糖3〜4個 ＋ グミ2個', '約12.5〜15g', ''],
+                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
+                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
+                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', '']
+                ],
+                [
+                    ['ブドウ糖3個 ＋ グミ2個', '約12.5g', ''],
+                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', ''],
+                    ['ブドウ糖1〜2個 ＋ グミ2個', '約7.5〜10g', ''],
+                    ['様子見（またはグミ1〜2個）', '補食なし〜約5g', '']
+                ],
+                [
+                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', ''],
+                    ['ブドウ糖1〜2個 ＋ グミ2個', '約7.5〜10g', ''],
+                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', ''],
+                    ['補食なし', '補食なし', '15分くらい様子見']
+                ],
+                [
+                    ['ブドウ糖2〜3個 ＋ グミ2個', '約10〜12.5g', ''],
+                    ['ブドウ糖1〜2個 ＋ グミ2個', '約7.5〜10g', ''],
+                    ['ブドウ糖1個 ＋ グミ2個', '約7.5g', ''],
+                    ['補食なし', '補食なし', '15分くらい様子見']
+                ]
+            ];
+
+            let food = '';
+            let amount = '';
+            let point = '';
+            let caution = '';
+            let mealGlucoseCount = null;
+
+            // 「食事前」かつ80以下は、PDF指定のブドウ糖のみの目安を優先。
+            if (meal === '食事前' && glucose <= 80) {
+                if (glucose <= 50) mealGlucoseCount = 4;
+                else if (glucose < 60) mealGlucoseCount = 4;
+                else if (glucose < 70) mealGlucoseCount = 3;
+                else mealGlucoseCount = 2;
+                food = `ブドウ糖${mealGlucoseCount}個`;
+                amount = 'ブドウ糖のみ';
+                point = '食事前の目安';
+            } else if (row >= 0) {
+                const cell = table[row][trendIndex];
+                food = cell[0];
+                amount = cell[1];
+                point = cell[2];
             } else {
-                food = '個別の指示を確認'; amount = 'この表に該当する目安なし'; point = '自己判断せず、担当者に確認してください。';
-                caution = '入力された血糖値と下がり方の組み合わせは、資料に具体的な補食目安がありません。個別の指示を確認してください。';
+                food = '個別の指示を確認';
+                amount = 'この表に該当する目安なし';
+                point = '自己判断せず、担当者に確認してください。';
+                caution = '資料に具体的な補食目安がありません。個別の指示を確認してください。';
             }
 
-            result.innerHTML = `<h3 class="text-xl font-extrabold text-slate-800">補食の目安</h3><div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 space-y-2"><p class="text-sm font-bold text-emerald-800">食べるもの</p><p class="text-2xl font-extrabold text-emerald-900">${food}</p><p class="font-extrabold text-slate-700">糖質量：${amount}</p><p class="font-bold text-slate-700">ポイント：${point}</p></div>${caution ? `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-amber-900 font-bold text-sm">⚠️ ${caution}</div>` : ''}<p class="text-xs text-slate-500 font-bold">入力：血糖値 ${glucose} mg/dL ／ ${trend} ／ ${meal}</p>`;
+            if (['学習・作業', '軽い運動・屋外', '強めの運動'].includes(meal)) {
+                caution = '補食後も血糖値に注意しましょう。';
+            }
 
-            if (meal === '食事直前' && glucose <= 80) {
-                const msg = `血糖値が${glucose}だから、ブドウ糖２個食べた後に15分タイマーをセットして確認すればいい？`;
+            result.innerHTML = `<h3 class="text-xl font-extrabold text-slate-800">補食の目安</h3><div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-4 space-y-2"><p class="text-sm font-bold text-emerald-800">食べるもの</p><p class="text-2xl font-extrabold text-emerald-900">${food}</p><p class="font-extrabold text-slate-700">糖質量：${amount}</p>${point ? `<p class="font-bold text-slate-700">ポイント：${point}</p>` : ''}</div>${caution ? `<div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-amber-900 font-bold text-sm">⚠️ ${caution}</div>` : ''}<p class="text-xs text-slate-500 font-bold">入力：血糖値 ${glucose} mg/dL ／ ${trend} ／ ${meal}</p>`;
+
+            if (meal === '食事前' && glucose <= 80) {
+                const msg = `血糖値が${glucose}だから、ブドウ糖${mealGlucoseCount}個食べた後に15分タイマーをセットして確認すればいい？`;
                 document.getElementById('snack-message-text').textContent = msg;
                 document.getElementById('snack-copy-status').textContent = '';
                 messageBox.classList.remove('hidden');
